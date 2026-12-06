@@ -42,12 +42,11 @@ def fewer_presses(state, buttons):
 def part1(configs):
     total = 0
     for state, buttons, _ in configs:
-        print('target:', state, '; buttons=', buttons)
+        #print('target:', state, '; buttons=', buttons)
         count = fewer_presses(state, buttons)
-        print(' - count=', count)
+        #print(' - count=', count)
         total += count
     return total
-
 
 
 '''
@@ -64,69 +63,34 @@ b1 + b2 + b3 + ... + bn  = y4
 ...
 b1 +  0 +  0 + ....+ bn  = ym
 
-We represent it in matrix form:
-b1,  0,  0, ..., bn, y1 
- 0, b2,  0, ...,  0, y2
- 0,  0,  0, ...,  0, y3
-b1, b2, b3, ..., bn, y4
-....
-b1,  0,  0, ..., bn, ym
-
-All coefficients are 1; we augment the matrix with the outputs.
-
-Then, we calculate the reduced row-echelon form of the matrix, and we end up with:
-
-b1,  0,  0, ..., c1_1*b_n-1, c1_2*n, Y1
- 0, b2,  0, ..., c2_1*b_n-1, c2_2*n, Y2
- 0,  0, b3, ..., c3_1*b_n-1, c3_2*n, Y3
-.. 
- 0,  0,  0, ..., cm_1*b_n-1, cm_2*n, Ym
-
-Note that because the matrix is in RREF, every row has exactly one button (b1, b2 etc), everything else is 0 - when the matrix
-is square, or we have some parameters left over.
-If the matrix is square, then we have a single solution - we just add up Y1 + Y2 + ... Ym.
-If the matrix has more variables than row, we end up with some parameters left-over, each with some coefficient.
-In that case we rewrite the system in parametric form, for example above:
-b1 = Y1 - (c1_1*t1 + c1_2*t2 + ...+ c1_k*tk)
-b2 = Y2 - (c2_1*t1 + c2_2*t2 + ...+ c2_k*tk)
-b3 = Y3 - (c3_1*t1 + c3_2*t2 + ...+ c3_k*tk)
-where b_n-k = t1, b_n-k-1 = t2,..., bn=tk (the parameters)
-... etc
-
-It's important to note that the parameters are the same foe every equation.
-Another this is to note that there are some constraints on b1, b2, bn can be:
-- b_n >= 0 (in general) - we cannot have negative clicks.
-- b_n <= min(Y[button_index]) i.e given the outputs y1, y2, ..., ym, the button cannot be pressed more than the smallest output it affects.
-  For example, lets say we have these outputs: [4, 5, 2, 7, 5], and b1 affects 0th, 3rd and 4th output i.e (4, 2, 7), then b1 cannot be
-  pressed more than min(4, 2, 7) - 2 times. If it were, then the 3rd output would be greater than 2, which would be incorrect.
-
-Next, we start checking combinations for the parameters for each equations starting from the first.
-Lets say we have calcuated some equation like this:
-b1 + c1*t1 + c2*t2 = Y1
-We have 3 variables: b1, t1 and t2; but it's imporant to notice that b1 is completely defined by t1 and t2:
-b1 = Y1 - (c1*t1 + c2*t2)
-so we only need to calculate all valid combinations for t1 and t2:
- - c1, c2 might not be integers, but they must be rationals
- - t1, t2 have constraints
- - b1 also has constraints
-So we calculate all pairs (p1, p2) in which p1 and p2 are integers, and also b1 is integer and also all constraints are satisfied.
-We finally would generate all triplets: (b1, p1, p2), adding also the value for b1.
-
-Next, we go to the second equation:
-b2 + c3*t2 + c4*t1 = Y2
-Similarly we calculate all possible t1 and t2 values within the constraints BUT we only use the valid pairs from the first equation.
-We would end up with the same or less pairs as some may not fit the second one. We also calculate b2 and add to the tuples: (b1, b2, p1, p2)
-
-We continue to do this for every equation, in each step decreasing (or keeping the same) the number of possible combinations.
-After calcuating the final equations, we end up with tuples of all possible button values:
-R = {(b1, b2, b3, ...., bn), ...}
-We then find min(sum(t) for t in R)
-
+then we want to minimize the sum of all variables min(sum(x1 + x2 + x3 ... +xn)) -
+assuming we have variables x1...xn for every button.
+Comes down to textbook linear programming problem.
+Using a solver from scipy:
 '''
-
 def part2(configs):
-    pass
+    from scipy.optimize import linprog
+    total = 0
+    for _, buttons, target in configs:
+        equations = [
+            [0 for _ in buttons] for _ in target
+        ]
+        for x, b in enumerate(buttons):
+            for y in b:
+                equations[y][x] = 1
+
+        c = [1 for _ in buttons]
+        res = linprog(
+            c,
+            A_eq=equations,
+            b_eq=target,
+            integrality=1, # constrain the solution to integers only (other optimal solution might exits in R)
+        )
+
+        total += int(res.fun)
+    return total
 
 
-#print('Part 1:', part1(read_input('input')))
-print('Part 2:', part2(read_input('test_input')))
+
+print('Part 1:', part1(read_input('input')))
+print('Part 2:', part2(read_input('input')))
