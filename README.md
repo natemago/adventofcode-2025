@@ -1,5 +1,8 @@
 AdventOfCode 2025 solutions
 ===========================
+Solutions to [Advent Of Code puzzles 2025](https://adventofcode.com/2025)
+
+![Advent Calendar Stars](advent-calendar.gif)
 
 - [Day 1 - Secret Entrance :lock: :key:](./day-1-secret-entrance)
 - [Day 2 - Gift Shop :gift: :christmas_tree:](./day-2-gift-shop)
